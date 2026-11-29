@@ -9,17 +9,6 @@
         <p class="text-slate-500 text-sm mt-1">Please enter your details to Sign In.</p>
     </div>
 
-
-    {% if messages %}
-        <div class="mb-4 space-y-2">
-            {% for message in messages %}
-                <div class="p-3 rounded-xl text-sm font-medium {% if message.tags == 'success' %}bg-emerald-50 text-emerald-700{% else %}bg-rose-50 text-rose-700{% endif %}">
-                    {{ message }}
-                </div>
-            {% endfor %}
-        </div>
-    {% endif %}
-
     <form method="POST" class="space-y-4">
         {% csrf_token %}
 
