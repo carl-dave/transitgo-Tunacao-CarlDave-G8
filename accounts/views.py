@@ -4,9 +4,10 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
+from django.utils import timezone
 from .forms import RegistrationForm
 from .models import UserProfile
-from passes.models import BusRoute, RouteSchedule
+from passes.models import BoardingLog, BusRoute, RouteSchedule, TransitPass
 
 
 def register_view(request):
@@ -69,12 +70,26 @@ def commuter_dashboard(request):
         messages.error(request, "Access denied. You cannot view another role's dashboard.")
         return redirect('dashboard_redirect')
 
+    my_passes = list(
+        TransitPass.objects.filter(commuter=request.user).select_related('route')
+    )
+    for transit_pass in my_passes:
+        transit_pass.sync_expiry_status()
+
+    active_passes = [p for p in my_passes if p.status == 'active']
+    expiring_soon = [p for p in active_passes if p.is_expiring_soon]
+    expired_passes = [p for p in my_passes if p.status == 'expired']
+
     active_routes = BusRoute.objects.filter(is_active=True).prefetch_related('schedules')[:4]
     active_routes_count = BusRoute.objects.filter(is_active=True).count()
     return render(
         request,
         'accounts/commuter_dashboard.html',
         {
+            'active_passes': active_passes,
+            'total_passes_count': len(my_passes),
+            'expiring_soon': expiring_soon,
+            'expired_passes': expired_passes,
             'active_routes': active_routes,
             'active_routes_count': active_routes_count,
         },
@@ -88,15 +103,26 @@ def operator_dashboard(request):
         messages.error(request, "Access denied. You cannot view another role's dashboard.")
         return redirect('dashboard_redirect')
 
+    today = timezone.localdate()
     active_routes_count = BusRoute.objects.filter(operator=request.user, is_active=True).count()
     schedules_count = RouteSchedule.objects.filter(route__operator=request.user).count()
+    active_passes_count = TransitPass.objects.filter(
+        route__operator=request.user,
+        status='active',
+        expiry_date__gte=today,
+    ).count()
+    recent_boardings = BoardingLog.objects.filter(operator=request.user).select_related(
+        'route', 'transit_pass'
+    )[:5]
+
     return render(
         request,
         'accounts/operator_dashboard.html',
         {
             'active_routes_count': active_routes_count,
             'schedules_count': schedules_count,
-            'active_passes_count': 0,
+            'active_passes_count': active_passes_count,
+            'recent_boardings': recent_boardings,
         },
     )
 

@@ -1,0 +1,122 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}TransitGo | My Transit Passes{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-4xl bg-white border border-slate-200 rounded-3xl shadow-xl p-8 my-6 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-6">
+        <div>
+            <h1 class="text-3xl font-extrabold text-[#0f172a] tracking-tight">My Transit Passes</h1>
+            <p class="text-slate-500 text-sm mt-1">View active NFC bus passes, renewal alerts, and pass purchase history.</p>
+        </div>
+        <a href="{% url 'pass_purchase' %}" class="px-5 py-3 bg-[#102a43] hover:bg-[#1b365d] text-white font-bold rounded-2xl text-sm transition shadow-sm text-center">
+            + Buy Transit Pass
+        </a>
+    </div>
+
+    {% if expiring_soon or expired_passes %}
+        <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-1.5">
+            <p class="text-xs font-bold text-amber-800 uppercase tracking-wider">Notifications</p>
+            {% for pass in expiring_soon %}
+                <p class="text-sm text-amber-900">
+                    <strong>{{ pass.pass_id }}</strong> ({{ pass.route.route_code }}) expires in
+                    <strong>{{ pass.days_remaining }} day(s)</strong>.
+                    <a href="{% url 'pass_renew' pass.pk %}" class="font-bold underline ml-1">Renew now</a>
+                </p>
+            {% endfor %}
+            {% for pass in expired_passes %}
+                <p class="text-sm text-rose-800">
+                    <strong>{{ pass.pass_id }}</strong> ({{ pass.route.route_code }}) expired on {{ pass.expiry_date|date:"M d, Y" }}.
+                    <a href="{% url 'pass_renew' pass.pk %}" class="font-bold underline ml-1">Renew pass</a>
+                </p>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <div class="flex flex-wrap gap-2">
+        <a href="{% url 'pass_list' %}?status=all" class="px-4 py-2 rounded-xl text-xs font-bold transition {% if status_filter == 'all' %}bg-[#102a43] text-white{% else %}bg-slate-100 text-slate-700 hover:bg-slate-200{% endif %}">
+            All Passes
+        </a>
+        <a href="{% url 'pass_list' %}?status=active" class="px-4 py-2 rounded-xl text-xs font-bold transition {% if status_filter == 'active' %}bg-[#102a43] text-white{% else %}bg-slate-100 text-slate-700 hover:bg-slate-200{% endif %}">
+            Active
+        </a>
+        <a href="{% url 'pass_list' %}?status=expired" class="px-4 py-2 rounded-xl text-xs font-bold transition {% if status_filter == 'expired' %}bg-[#102a43] text-white{% else %}bg-slate-100 text-slate-700 hover:bg-slate-200{% endif %}">
+            Expired
+        </a>
+        <a href="{% url 'pass_list' %}?status=cancelled" class="px-4 py-2 rounded-xl text-xs font-bold transition {% if status_filter == 'cancelled' %}bg-[#102a43] text-white{% else %}bg-slate-100 text-slate-700 hover:bg-slate-200{% endif %}">
+            Cancelled
+        </a>
+    </div>
+
+    {% if passes %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for pass in passes %}
+                <div class="p-5 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col justify-between gap-4">
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-[#102a43] text-white">
+                                {{ pass.pass_id }}
+                            </span>
+                            {% if pass.status == 'active' %}
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Active</span>
+                            {% elif pass.status == 'expired' %}
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">Expired</span>
+                            {% else %}
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700">Cancelled</span>
+                            {% endif %}
+                        </div>
+
+                        <h2 class="text-lg font-extrabold text-slate-900">{{ pass.route.route_code }} — {{ pass.route.name }}</h2>
+                        <p class="text-xs text-slate-500">{{ pass.route.origin }} &rarr; {{ pass.route.destination }}</p>
+
+                        <div class="grid grid-cols-2 gap-2 pt-2 text-xs">
+                            <div class="p-2.5 bg-white rounded-xl border border-slate-200">
+                                <span class="block text-[10px] font-bold text-slate-400 uppercase">Plan</span>
+                                <span class="font-bold text-slate-800">{{ pass.get_pass_type_display }}</span>
+                            </div>
+                            <div class="p-2.5 bg-white rounded-xl border border-slate-200">
+                                <span class="block text-[10px] font-bold text-slate-400 uppercase">NFC Card UID</span>
+                                <span class="font-mono font-bold text-slate-800">{{ pass.nfc_card_uid }}</span>
+                            </div>
+                            <div class="p-2.5 bg-white rounded-xl border border-slate-200">
+                                <span class="block text-[10px] font-bold text-slate-400 uppercase">Valid Dates</span>
+                                <span class="font-semibold text-slate-700">{{ pass.start_date|date:"M d" }} – {{ pass.expiry_date|date:"M d, Y" }}</span>
+                            </div>
+                            <div class="p-2.5 bg-white rounded-xl border border-slate-200">
+                                <span class="block text-[10px] font-bold text-slate-400 uppercase">Total Paid</span>
+                                <span class="font-bold text-emerald-700">₱{{ pass.amount_paid }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-200">
+                        <a href="{% url 'pass_detail' pass.pk %}" class="flex-1 py-2 px-3 bg-white border border-slate-200 hover:border-[#102a43] text-[#102a43] font-bold rounded-xl text-xs text-center transition">
+                            View Card & Logs
+                        </a>
+                        {% if pass.status != 'cancelled' %}
+                            <a href="{% url 'pass_renew' pass.pk %}" class="py-2 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold rounded-xl text-xs transition">
+                                Renew
+                            </a>
+                        {% endif %}
+                        {% if pass.status == 'active' %}
+                            <a href="{% url 'pass_update' pass.pk %}" class="py-2 px-3 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold rounded-xl text-xs transition">
+                                Edit NFC
+                            </a>
+                        {% endif %}
+                        <a href="{% url 'pass_delete' pass.pk %}" class="py-2 px-3 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-xl text-xs transition">
+                            Delete
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="p-8 bg-slate-50 border border-slate-200 rounded-2xl text-center space-y-3">
+            <p class="text-slate-600 font-semibold text-sm">No transit passes match this view.</p>
+            <a href="{% url 'pass_purchase' %}" class="inline-block px-5 py-2.5 bg-[#102a43] text-white font-bold rounded-xl text-xs">
+                Purchase Your First Transit Pass
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

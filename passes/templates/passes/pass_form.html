@@ -1,0 +1,102 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}TransitGo | {% if is_edit %}Edit Pass Settings{% else %}Buy Transit Pass{% endif %}{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-xl bg-white border border-slate-200 rounded-3xl shadow-xl p-8 my-6">
+    <div class="mb-6">
+        <h1 class="text-3xl font-extrabold text-[#0f172a] tracking-tight">
+            {% if is_edit %}Update NFC & Pass Settings{% else %}Purchase Transit Pass{% endif %}
+        </h1>
+        <p class="text-slate-500 text-sm mt-1">
+            {% if is_edit %}
+                Update the linked NFC Card UID or auto-renewal preference for {{ transit_pass.pass_id }}.
+            {% else %}
+                Select your regular bus route, choose a pass plan, and bind your physical NFC card.
+            {% endif %}
+        </p>
+    </div>
+
+    <form method="POST" class="space-y-4">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="p-3.5 rounded-2xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-medium">
+                {{ form.non_field_errors.0 }}
+            </div>
+        {% endif %}
+
+        {% if not is_edit %}
+            <div>
+                <label class="block text-xs font-bold text-[#1e293b] mb-1">Bus route</label>
+                {{ form.route }}
+                {% if form.route.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.route.errors.0 }}</p>{% endif %}
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-bold text-[#1e293b] mb-1">Pass duration</label>
+                    {{ form.pass_type }}
+                    {% if form.pass_type.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.pass_type.errors.0 }}</p>{% endif %}
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-[#1e293b] mb-1">Start date</label>
+                    {{ form.start_date }}
+                    {% if form.start_date.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.start_date.errors.0 }}</p>{% endif %}
+                </div>
+            </div>
+        {% endif %}
+
+        <div>
+            <label class="block text-xs font-bold text-[#1e293b] mb-1">NFC Card UID</label>
+            {{ form.nfc_card_uid }}
+            <p class="text-[11px] text-slate-400 mt-1">Example: 04:A3:9B:12 or NFC-100234 (used during bus boarding tap).</p>
+            {% if form.nfc_card_uid.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.nfc_card_uid.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+            {{ form.auto_renew }}
+            <label class="text-sm font-semibold text-slate-700">Enable auto-renewal reminder / preference</label>
+        </div>
+
+        {% if not is_edit and active_routes %}
+            <div id="fare-preview" class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-sm flex items-center justify-between">
+                <span class="font-semibold text-slate-600">Estimated Pass Fare</span>
+                <span id="fare-amount" class="text-xl font-extrabold text-[#102a43]">—</span>
+            </div>
+            <script>
+                (function () {
+                    const prices = {
+                        {% for r in active_routes %}
+                        "{{ r.pk }}": { weekly: "{{ r.weekly_price }}", monthly: "{{ r.monthly_price }}", yearly: "{{ r.yearly_price }}" },
+                        {% endfor %}
+                    };
+                    const routeSel = document.getElementById("id_route");
+                    const typeSel = document.getElementById("id_pass_type");
+                    const amountEl = document.getElementById("fare-amount");
+                    function updatePrice() {
+                        const r = prices[routeSel.value];
+                        const t = typeSel.value;
+                        amountEl.textContent = (r && r[t]) ? "₱" + r[t] : "—";
+                    }
+                    if (routeSel && typeSel) {
+                        routeSel.addEventListener("change", updatePrice);
+                        typeSel.addEventListener("change", updatePrice);
+                        updatePrice();
+                    }
+                })();
+            </script>
+        {% endif %}
+
+        <div class="flex gap-3 pt-2">
+            <button type="submit" class="flex-1 py-3 px-4 bg-[#102a43] hover:bg-[#1b365d] text-white font-bold rounded-2xl transition shadow-md text-sm">
+                {% if is_edit %}Save Changes{% else %}Confirm & Purchase Pass{% endif %}
+            </button>
+            <a href="{% if is_edit %}{% url 'pass_detail' transit_pass.pk %}{% else %}{% url 'pass_list' %}{% endif %}"
+                class="py-3 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl transition text-sm">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}
