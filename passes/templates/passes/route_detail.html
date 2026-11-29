@@ -23,6 +23,11 @@
             <a href="{% url 'route_list' %}" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition">
                 All Routes
             </a>
+            {% if role == 'commuter' and route.is_active %}
+                <a href="{% url 'pass_purchase' %}?route={{ route.pk }}" class="px-5 py-2.5 bg-[#102a43] hover:bg-[#1b365d] text-white font-bold rounded-xl text-sm transition shadow-sm">
+                    Buy Pass for {{ route.route_code }}
+                </a>
+            {% endif %}
             {% if is_owner %}
                 <a href="{% url 'route_update' route.pk %}" class="px-4 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-xl text-sm transition">
                     Edit Route
