@@ -47,10 +47,10 @@ class BusRouteForm(forms.ModelForm):
             'is_active',
         ]
         widgets = {
-            'route_code': forms.TextInput(attrs={'class': INPUT_CLASS, 'placeholder': 'RT-101'}),
-            'name': forms.TextInput(attrs={'class': INPUT_CLASS, 'placeholder': 'Downtown Campus Express'}),
-            'origin': forms.TextInput(attrs={'class': INPUT_CLASS, 'placeholder': 'Central Terminal'}),
-            'destination': forms.TextInput(attrs={'class': INPUT_CLASS, 'placeholder': 'University Gate'}),
+            'route_code': forms.TextInput(attrs={'class': INPUT_CLASS, 'placeholder': 'R1'}),
+            'name': forms.TextInput(attrs={'class': INPUT_CLASS, 'placeholder': 'SM City Cebu - SM Seaside V.V.'}),
+            'origin': forms.TextInput(attrs={'class': INPUT_CLASS, 'placeholder': 'SM City Cebu'}),
+            'destination': forms.TextInput(attrs={'class': INPUT_CLASS, 'placeholder': 'SM Seaside'}),
             'weekly_price': forms.NumberInput(attrs={'class': INPUT_CLASS, 'step': '0.01', 'min': '1'}),
             'monthly_price': forms.NumberInput(attrs={'class': INPUT_CLASS, 'step': '0.01', 'min': '1'}),
             'yearly_price': forms.NumberInput(attrs={'class': INPUT_CLASS, 'step': '0.01', 'min': '1'}),
@@ -61,7 +61,7 @@ class BusRouteForm(forms.ModelForm):
         code = self.cleaned_data['route_code'].strip().upper()
         if not re.match(r'^[A-Z0-9-]{2,20}$', code):
             raise forms.ValidationError(
-                'Route code must be 2–20 characters using only letters, numbers, and hyphens (e.g., RT-101).'
+                'Route code must be 2–20 characters using only letters, numbers, and hyphens (e.g., R1 or R2A).'
             )
         qs = BusRoute.objects.filter(route_code__iexact=code)
         if self.instance.pk:
