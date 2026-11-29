@@ -89,10 +89,42 @@
         </div>
     {% else %}
         <div class="p-8 bg-slate-50 border border-slate-200 rounded-2xl text-center space-y-2">
-            <p class="text-slate-600 font-semibold text-sm">No bus routes found.</p>
+            <p class="text-slate-600 font-semibold text-sm">
+                {% if role == 'operator' %}You haven't created any bus routes on this account yet.{% else %}No bus routes found.{% endif %}
+            </p>
             {% if role == 'operator' %}
-                <p class="text-slate-500 text-xs">Click "+ Add Bus Route" to publish your first TransitGo route.</p>
+                <p class="text-slate-500 text-xs">Click "+ Add Bus Route" to publish your own route, or view active network routes below.</p>
             {% endif %}
+        </div>
+    {% endif %}
+
+    {% if role == 'operator' and network_routes %}
+        <div class="pt-4 border-t border-slate-200 space-y-4">
+            <div>
+                <h2 class="text-xl font-extrabold text-[#0f172a]">Active TransitGo Network Routes</h2>
+                <p class="text-slate-500 text-xs mt-0.5">Active routes published by other operators on the network (view-only).</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {% for route in network_routes %}
+                    <div class="p-5 bg-slate-50 border border-slate-200 rounded-2xl flex flex-col justify-between gap-4">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-2">
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-[#102a43] text-white">{{ route.route_code }}</span>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Active</span>
+                            </div>
+                            <h3 class="text-lg font-extrabold text-slate-900">{{ route.name }}</h3>
+                            <p class="text-sm text-slate-600 mt-1">{{ route.origin }} &rarr; {{ route.destination }}</p>
+                            <p class="text-xs text-slate-500 mt-2">
+                                Weekly ₱{{ route.weekly_price }} &bull; Monthly ₱{{ route.monthly_price }} &bull; Yearly ₱{{ route.yearly_price }}
+                            </p>
+                            <p class="text-xs text-slate-500 mt-1">{{ route.schedules.count }} scheduled departure(s)</p>
+                        </div>
+                        <a href="{% url 'route_detail' route.pk %}" class="py-2 px-3 bg-white border border-slate-200 hover:border-[#102a43] text-[#102a43] font-bold rounded-xl text-xs text-center transition">
+                            View Details & Schedules
+                        </a>
+                    </div>
+                {% endfor %}
+            </div>
         </div>
     {% endif %}
 </div>

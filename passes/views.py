@@ -56,24 +56,33 @@ def route_list_view(request):
     role = get_user_role(request.user)
     query = request.GET.get('q', '').strip()
 
-    if role == 'operator':
-        routes = BusRoute.objects.filter(operator=request.user).prefetch_related('schedules')
-    else:
-        routes = BusRoute.objects.filter(is_active=True).prefetch_related('schedules')
-
+    search_filter = Q()
     if query:
-        routes = routes.filter(
+        search_filter = (
             Q(route_code__icontains=query)
             | Q(name__icontains=query)
             | Q(origin__icontains=query)
             | Q(destination__icontains=query)
         )
 
+    if role == 'operator':
+        routes = BusRoute.objects.filter(operator=request.user).filter(search_filter).prefetch_related('schedules')
+        network_routes = (
+            BusRoute.objects.filter(is_active=True)
+            .exclude(operator=request.user)
+            .filter(search_filter)
+            .prefetch_related('schedules')
+        )
+    else:
+        routes = BusRoute.objects.filter(is_active=True).filter(search_filter).prefetch_related('schedules')
+        network_routes = BusRoute.objects.none()
+
     return render(
         request,
         'passes/route_list.html',
         {
             'routes': routes,
+            'network_routes': network_routes,
             'query': query,
             'role': role,
         },
