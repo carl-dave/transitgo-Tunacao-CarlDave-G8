@@ -1,0 +1,82 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}TransitGo | {% if is_edit %}Edit Route{% else %}New Bus Route{% endif %}{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-2xl bg-white border border-slate-200 rounded-3xl shadow-xl p-8 sm:p-10 my-4">
+    <div class="mb-6">
+        <h1 class="text-3xl font-extrabold text-[#0f172a] tracking-tight">
+            {% if is_edit %}Edit Bus Route{% else %}Create Bus Route{% endif %}
+        </h1>
+        <p class="text-slate-500 text-sm mt-1">Configure the route code, stops, and weekly/monthly/yearly pass pricing.</p>
+    </div>
+
+    <form method="POST" class="space-y-4">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-medium">
+                {{ form.non_field_errors.0 }}
+            </div>
+        {% endif %}
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-xs font-bold text-[#1e293b] mb-1">Route code</label>
+                {{ form.route_code }}
+                {% if form.route_code.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.route_code.errors.0 }}</p>{% endif %}
+            </div>
+            <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-[#1e293b] mb-1">Route name</label>
+                {{ form.name }}
+                {% if form.name.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.name.errors.0 }}</p>{% endif %}
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-bold text-[#1e293b] mb-1">Origin</label>
+                {{ form.origin }}
+                {% if form.origin.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.origin.errors.0 }}</p>{% endif %}
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-[#1e293b] mb-1">Destination</label>
+                {{ form.destination }}
+                {% if form.destination.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.destination.errors.0 }}</p>{% endif %}
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-xs font-bold text-[#1e293b] mb-1">Weekly Price (₱)</label>
+                {{ form.weekly_price }}
+                {% if form.weekly_price.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.weekly_price.errors.0 }}</p>{% endif %}
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-[#1e293b] mb-1">Monthly Price (₱)</label>
+                {{ form.monthly_price }}
+                {% if form.monthly_price.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.monthly_price.errors.0 }}</p>{% endif %}
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-[#1e293b] mb-1">Yearly Price (₱)</label>
+                {{ form.yearly_price }}
+                {% if form.yearly_price.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.yearly_price.errors.0 }}</p>{% endif %}
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+            {{ form.is_active }}
+            <label class="text-sm font-semibold text-slate-700">Route is active and available for pass purchases</label>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+            <button type="submit" class="flex-1 py-3 px-4 bg-[#102a43] hover:bg-[#1b365d] text-white font-bold rounded-2xl transition shadow-md text-sm">
+                {% if is_edit %}Save Route Changes{% else %}Create Route{% endif %}
+            </button>
+            <a href="{% url 'route_list' %}" class="py-3 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl transition text-sm">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

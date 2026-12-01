@@ -1,0 +1,125 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}TransitGo | {{ transit_pass.pass_id }}{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-6xl bg-white border border-slate-200 rounded-3xl shadow-xl p-8 sm:p-10 my-2 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-6">
+        <div>
+            <h1 class="text-3xl font-extrabold text-[#0f172a] tracking-tight">Transit Pass Details</h1>
+            <p class="text-slate-500 text-sm mt-1">Linked NFC card, validity schedule, and boarding history.</p>
+        </div>
+        <a href="{% url 'pass_list' %}" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition text-center">
+            Back to My Passes
+        </a>
+    </div>
+
+    <div class="p-6 rounded-3xl bg-[#102a43] text-white shadow-lg space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-widest text-slate-300">TransitGo Digital Bus Pass</p>
+                <p class="text-3xl font-extrabold tracking-wide mt-1">{{ transit_pass.pass_id }}</p>
+            </div>
+            {% if transit_pass.status == 'active' %}
+                <span class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+                    ACTIVE &bull; {{ transit_pass.days_remaining }} day(s) left
+                </span>
+            {% elif transit_pass.status == 'expired' %}
+                <span class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-400/20 text-amber-200 border border-amber-300/30">
+                    EXPIRED
+                </span>
+            {% else %}
+                <span class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-400/20 text-rose-200 border border-rose-300/30">
+                    CANCELLED
+                </span>
+            {% endif %}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-3 border-t border-white/15 text-sm">
+            <div>
+                <span class="block text-xs text-slate-300">Assigned Route</span>
+                <span class="font-bold">{{ transit_pass.route.route_code }} — {{ transit_pass.route.name }}</span>
+                <span class="block text-xs text-slate-300">{{ transit_pass.route.origin }} &rarr; {{ transit_pass.route.destination }}</span>
+            </div>
+            <div>
+                <span class="block text-xs text-slate-300">NFC Card UID</span>
+                <span class="font-mono font-bold text-base">{{ transit_pass.nfc_card_uid }}</span>
+            </div>
+            <div>
+                <span class="block text-xs text-slate-300">Plan & Auto-Renew</span>
+                <span class="font-bold">{{ transit_pass.get_pass_type_display }}</span>
+                <span class="block text-xs text-slate-300">Auto-renew: {{ transit_pass.auto_renew|yesno:"Enabled,Disabled" }}</span>
+            </div>
+            <div>
+                <span class="block text-xs text-slate-300">Validity Period</span>
+                <span class="font-bold">{{ transit_pass.start_date|date:"M d, Y" }} &rarr; {{ transit_pass.expiry_date|date:"M d, Y" }}</span>
+                <span class="block text-xs text-slate-300">Total paid: ₱{{ transit_pass.amount_paid }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex flex-wrap gap-3">
+        {% if transit_pass.status != 'cancelled' %}
+            <a href="{% url 'pass_renew' transit_pass.pk %}" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-sm transition">
+                Renew Pass
+            </a>
+        {% endif %}
+        {% if transit_pass.status == 'active' %}
+            <a href="{% url 'pass_update' transit_pass.pk %}" class="px-5 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold rounded-xl text-sm transition">
+                Update NFC Card / Settings
+            </a>
+            <form method="POST" action="{% url 'pass_cancel' transit_pass.pk %}" class="inline">
+                {% csrf_token %}
+                <button type="submit" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm transition">
+                    Cancel Pass
+                </button>
+            </form>
+        {% endif %}
+        <a href="{% url 'pass_delete' transit_pass.pk %}" class="px-5 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold rounded-xl text-sm transition">
+            Delete Record
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+            <h2 class="text-base font-bold text-slate-900">Route Departure Schedules</h2>
+            {% if schedules %}
+                <ul class="divide-y divide-slate-200 bg-white rounded-xl border border-slate-200">
+                    {% for sched in schedules %}
+                        <li class="px-4 py-2.5 flex items-center justify-between text-xs">
+                            <span class="font-bold text-[#102a43]">{{ sched.departure_time|time:"h:i A" }}</span>
+                            <span class="text-slate-600">{{ sched.days_of_week }}</span>
+                            <span class="text-slate-500">{{ sched.bus_label }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-xs text-slate-500">No departure times published for this route yet.</p>
+            {% endif %}
+        </div>
+
+        <div class="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+            <h2 class="text-base font-bold text-slate-900">Recent NFC Boarding Logs</h2>
+            {% if boarding_logs %}
+                <ul class="divide-y divide-slate-200 bg-white rounded-xl border border-slate-200">
+                    {% for log in boarding_logs %}
+                        <li class="px-4 py-2.5 flex items-center justify-between text-xs">
+                            <div>
+                                <span class="font-semibold text-slate-800">{{ log.tapped_at|date:"M d, h:i A" }}</span>
+                                <span class="block text-slate-500">{{ log.remarks }}</span>
+                            </div>
+                            {% if log.is_valid %}
+                                <span class="px-2 py-0.5 rounded-full font-bold bg-emerald-100 text-emerald-700">VALID</span>
+                            {% else %}
+                                <span class="px-2 py-0.5 rounded-full font-bold bg-rose-100 text-rose-700">DENIED</span>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-xs text-slate-500">No NFC boarding scans recorded for this pass yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -8,12 +8,26 @@
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col justify-between">
 
-  
-    <nav class="bg-white border-b border-slate-200 px-6 py-4 flex justify-between items-center shadow-sm">
-        <span class="font-bold text-lg text-slate-900 tracking-tight">TransitGo</span>
-        <div class="space-x-4 text-sm font-medium">
+    <nav class="bg-white border-b border-slate-200 px-6 py-4 shadow-sm">
+        <div class="max-w-6xl mx-auto flex flex-wrap justify-between items-center gap-4">
+        <a href="{% url 'dashboard_redirect' %}" class="font-extrabold text-2xl text-[#102a43] tracking-tight flex items-center gap-2">
+            <span>TransitGo</span>
+            {% if user.is_authenticated and user.profile %}
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 uppercase">
+                    {{ user.profile.get_role_display }}
+                </span>
+            {% endif %}
+        </a>
+        <div class="flex flex-wrap items-center gap-5 text-sm font-semibold">
             {% if user.is_authenticated %}
-                <a href="{% url 'profile' %}" class="text-slate-600 hover:text-slate-900">Profile</a>
+                <a href="{% url 'dashboard_redirect' %}" class="text-slate-600 hover:text-[#102a43] transition">Dashboard</a>
+                <a href="{% url 'route_list' %}" class="text-slate-600 hover:text-[#102a43] transition">Routes & Schedules</a>
+                {% if user.profile.role == 'operator' %}
+                    <a href="{% url 'nfc_validate' %}" class="text-slate-600 hover:text-[#102a43] transition">NFC Validator</a>
+                {% else %}
+                    <a href="{% url 'pass_list' %}" class="text-slate-600 hover:text-[#102a43] transition">My Passes</a>
+                {% endif %}
+                <a href="{% url 'profile' %}" class="text-slate-600 hover:text-[#102a43] transition">Profile</a>
                 <form method="post" action="{% url 'logout' %}" class="inline">
                     {% csrf_token %}
                     <button type="submit" class="text-rose-600 hover:underline font-semibold">Logout</button>
@@ -23,9 +37,20 @@
                 <a href="{% url 'register' %}" class="bg-[#102a43] text-white px-4 py-2 rounded-xl hover:bg-[#1b365d] transition">Register</a>
             {% endif %}
         </div>
+        </div>
     </nav>
 
-    <main class="flex items-center justify-center p-6 flex-grow">
+    <main class="flex flex-col items-center justify-start px-6 py-8 flex-grow w-full">
+        {% if messages %}
+            <div class="w-full max-w-6xl mb-4 space-y-2">
+                {% for message in messages %}
+                    <div class="p-3.5 rounded-2xl text-sm font-medium border {% if message.tags == 'success' %}bg-emerald-50 text-emerald-800 border-emerald-200{% elif message.tags == 'warning' %}bg-amber-50 text-amber-800 border-amber-200{% else %}bg-rose-50 text-rose-800 border-rose-200{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
         {% block content %}
         {% endblock %}
     </main>

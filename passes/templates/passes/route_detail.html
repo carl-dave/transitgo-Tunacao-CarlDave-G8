@@ -1,0 +1,103 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}TransitGo | {{ route.route_code }}{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-6xl bg-white border border-slate-200 rounded-3xl shadow-xl p-8 sm:p-10 my-2 space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-slate-100 pb-6">
+        <div>
+            <div class="flex items-center gap-2 mb-2">
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-[#102a43] text-white">{{ route.route_code }}</span>
+                {% if route.is_active %}
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Active</span>
+                {% else %}
+                    <span class="px-3 py-1 rounded-full text-xs font-bold bg-slate-200 text-slate-600">Inactive</span>
+                {% endif %}
+            </div>
+            <h1 class="text-3xl font-extrabold text-[#0f172a] tracking-tight">{{ route.name }}</h1>
+            <p class="text-slate-600 text-sm mt-1">
+                <span class="font-semibold">{{ route.origin }}</span> &rarr; <span class="font-semibold">{{ route.destination }}</span>
+            </p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="{% url 'route_list' %}" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm transition">
+                All Routes
+            </a>
+            {% if role == 'commuter' and route.is_active %}
+                <a href="{% url 'pass_purchase' %}?route={{ route.pk }}" class="px-5 py-2.5 bg-[#102a43] hover:bg-[#1b365d] text-white font-bold rounded-xl text-sm transition shadow-sm">
+                    Buy Pass for {{ route.route_code }}
+                </a>
+            {% endif %}
+            {% if is_owner %}
+                <a href="{% url 'route_update' route.pk %}" class="px-4 py-2.5 bg-amber-50 hover:bg-amber-100 text-amber-800 font-semibold rounded-xl text-sm transition">
+                    Edit Route
+                </a>
+                <a href="{% url 'route_delete' route.pk %}" class="px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold rounded-xl text-sm transition">
+                    Delete
+                </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+            <p class="text-xs font-bold text-slate-400 uppercase">Weekly Pass (7 Days)</p>
+            <p class="text-2xl font-extrabold text-[#102a43] mt-1">₱{{ route.weekly_price }}</p>
+        </div>
+        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+            <p class="text-xs font-bold text-slate-400 uppercase">Monthly Pass (30 Days)</p>
+            <p class="text-2xl font-extrabold text-[#102a43] mt-1">₱{{ route.monthly_price }}</p>
+        </div>
+        <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200">
+            <p class="text-xs font-bold text-slate-400 uppercase">Yearly Pass (365 Days)</p>
+            <p class="text-2xl font-extrabold text-[#102a43] mt-1">₱{{ route.yearly_price }}</p>
+        </div>
+    </div>
+
+    <div class="p-6 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <h2 class="text-lg font-bold text-slate-900">Scheduled Departures</h2>
+                <p class="text-xs text-slate-500">Regular departure timetable for this route.</p>
+            </div>
+            {% if is_owner %}
+                <a href="{% url 'schedule_create' route.pk %}" class="px-4 py-2.5 bg-[#102a43] hover:bg-[#1b365d] text-white font-bold rounded-xl text-xs transition text-center">
+                    + Add Departure Time
+                </a>
+            {% endif %}
+        </div>
+
+        {% if schedules %}
+            <div class="overflow-x-auto bg-white rounded-2xl border border-slate-200">
+                <table class="w-full text-left text-sm">
+                    <thead class="bg-slate-50 text-xs font-bold text-slate-500 uppercase border-b border-slate-200">
+                        <tr>
+                            <th class="px-4 py-3">Departure Time</th>
+                            <th class="px-4 py-3">Operating Days</th>
+                            <th class="px-4 py-3">Bus Unit</th>
+                            {% if is_owner %}<th class="px-4 py-3 text-right">Actions</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        {% for schedule in schedules %}
+                            <tr>
+                                <td class="px-4 py-3 font-bold text-[#102a43]">{{ schedule.departure_time|time:"h:i A" }}</td>
+                                <td class="px-4 py-3 text-slate-700">{{ schedule.days_of_week }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ schedule.bus_label }}</td>
+                                {% if is_owner %}
+                                    <td class="px-4 py-3 text-right space-x-2">
+                                        <a href="{% url 'schedule_update' schedule.pk %}" class="text-amber-700 hover:underline font-semibold text-xs">Edit</a>
+                                        <a href="{% url 'schedule_delete' schedule.pk %}" class="text-rose-600 hover:underline font-semibold text-xs">Delete</a>
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="text-sm text-slate-500">No departure times have been added for this route yet.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

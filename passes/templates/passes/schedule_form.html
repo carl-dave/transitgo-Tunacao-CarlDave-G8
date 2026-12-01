@@ -1,0 +1,52 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}TransitGo | {% if is_edit %}Edit Schedule{% else %}Add Schedule{% endif %}{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-md bg-white border border-slate-200 rounded-3xl shadow-xl p-8 my-6">
+    <div class="mb-6">
+        <span class="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-[#102a43] text-white mb-2">{{ route.route_code }}</span>
+        <h1 class="text-2xl font-extrabold text-[#0f172a] tracking-tight">
+            {% if is_edit %}Edit Departure Schedule{% else %}Add Departure Schedule{% endif %}
+        </h1>
+        <p class="text-slate-500 text-sm mt-1">{{ route.origin }} &rarr; {{ route.destination }}</p>
+    </div>
+
+    <form method="POST" class="space-y-4">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="p-3 rounded-xl bg-rose-50 text-rose-700 text-xs font-medium">
+                {{ form.non_field_errors.0 }}
+            </div>
+        {% endif %}
+
+        <div>
+            <label class="block text-xs font-bold text-[#1e293b] mb-1">Departure time</label>
+            {{ form.departure_time }}
+            {% if form.departure_time.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.departure_time.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label class="block text-xs font-bold text-[#1e293b] mb-1">Operating days</label>
+            {{ form.days_of_week }}
+            {% if form.days_of_week.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.days_of_week.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label class="block text-xs font-bold text-[#1e293b] mb-1">Bus label / unit</label>
+            {{ form.bus_label }}
+            {% if form.bus_label.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.bus_label.errors.0 }}</p>{% endif %}
+        </div>
+
+        <div class="flex gap-3 pt-2">
+            <button type="submit" class="flex-1 py-3 px-4 bg-[#102a43] hover:bg-[#1b365d] text-white font-bold rounded-2xl transition shadow-md text-sm">
+                {% if is_edit %}Update Schedule{% else %}Add Schedule{% endif %}
+            </button>
+            <a href="{% url 'route_detail' route.pk %}" class="py-3 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl transition text-sm">
+                Cancel
+            </a>
+        </div>
+    </form>
+</div>
+{% endblock %}

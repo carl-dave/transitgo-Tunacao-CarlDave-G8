@@ -1,0 +1,25 @@
+{% extends 'accounts/base.html' %}
+
+{% block title %}TransitGo | Delete Route{% endblock %}
+
+{% block content %}
+<div class="w-full max-w-md bg-white border border-slate-200 rounded-3xl shadow-xl p-8 my-6 space-y-6">
+    <div>
+        <h1 class="text-2xl font-extrabold text-rose-700 tracking-tight">Delete Bus Route?</h1>
+        <p class="text-slate-600 text-sm mt-2">
+            Are you sure you want to delete <span class="font-bold text-slate-900">{{ route.route_code }} — {{ route.name }}</span>?
+            This will also remove its scheduled departure times.
+        </p>
+    </div>
+
+    <form method="POST" class="flex gap-3">
+        {% csrf_token %}
+        <button type="submit" class="flex-1 py-3 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-2xl text-sm transition">
+            Yes, Delete Route
+        </button>
+        <a href="{% url 'route_detail' route.pk %}" class="py-3 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl text-sm transition">
+            Cancel
+        </a>
+    </form>
+</div>
+{% endblock %}
