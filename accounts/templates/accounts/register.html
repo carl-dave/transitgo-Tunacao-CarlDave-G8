@@ -45,8 +45,8 @@
             <div>
                 <label class="block text-xs font-bold text-[#1e293b] mb-1">Role</label>
                 <select name="role" class="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm text-slate-900 focus:outline-none focus:border-[#102a43] shadow-sm">
-                    <option value="commuter">Commuter</option>
-                    <option value="operator">Operator</option>
+                    <option value="commuter" {% if form.role.value != 'operator' %}selected{% endif %}>Commuter</option>
+                    <option value="operator" {% if form.role.value == 'operator' %}selected{% endif %}>Operator</option>
                 </select>
             </div>
             <div>
@@ -57,18 +57,134 @@
         </div>
 
         <div>
-            <label class="block text-xs font-bold text-[#1e293b] mb-1">Password</label>
-            <input type="password" name="password1" required placeholder="Enter your password"
+            <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-bold text-[#1e293b]">Password</label>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="toggle-password-btn"
+                        class="text-[11px] font-semibold text-slate-500 hover:text-[#102a43]">
+                        Show
+                    </button>
+                    <button type="button" id="generate-password-btn"
+                        class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#102a43] transition">
+                        Use Strong Password
+                    </button>
+                </div>
+            </div>
+            <input type="password" id="reg-password1" name="password1" required placeholder="Choose your own or use strong password"
                 class="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm text-slate-900 focus:outline-none focus:border-[#102a43] shadow-sm">
+            <div class="mt-2 space-y-1">
+                <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
+                    <div id="strength-bar" class="h-full w-0 bg-rose-500 transition-all duration-200"></div>
+                </div>
+                <div class="flex items-center justify-between text-[11px]">
+                    <span id="strength-text" class="text-slate-400">At least 8 chars, not common or all numeric</span>
+                    <button type="button" id="copy-generated-btn" class="hidden text-[#102a43] font-bold hover:underline">Copy</button>
+                </div>
+            </div>
             {% if form.password1.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.password1.errors.0 }}</p>{% endif %}
         </div>
 
         <div>
             <label class="block text-xs font-bold text-[#1e293b] mb-1">Confirm password</label>
-            <input type="password" name="password2" required placeholder="Repeat your password"
+            <input type="password" id="reg-password2" name="password2" required placeholder="Repeat your password"
                 class="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm text-slate-900 focus:outline-none focus:border-[#102a43] shadow-sm">
             {% if form.password2.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.password2.errors.0 }}</p>{% endif %}
         </div>
+
+        <script>
+            (function () {
+                const pw1 = document.getElementById("reg-password1");
+                const pw2 = document.getElementById("reg-password2");
+                const genBtn = document.getElementById("generate-password-btn");
+                const toggleBtn = document.getElementById("toggle-password-btn");
+                const copyBtn = document.getElementById("copy-generated-btn");
+                const bar = document.getElementById("strength-bar");
+                const text = document.getElementById("strength-text");
+
+                function updateStrength(val) {
+                    let score = 0;
+                    if (val.length >= 8) score++;
+                    if (/[A-Z]/.test(val) && /[a-z]/.test(val)) score++;
+                    if (/[0-9]/.test(val)) score++;
+                    if (/[^A-Za-z0-9]/.test(val)) score++;
+
+                    if (!val) {
+                        bar.style.width = "0%";
+                        bar.className = "h-full w-0 transition-all duration-200";
+                        text.textContent = "At least 8 chars, not common or all numeric";
+                        text.className = "text-slate-400";
+                    } else if (score <= 2) {
+                        bar.style.width = "35%";
+                        bar.className = "h-full bg-rose-500 transition-all duration-200";
+                        text.textContent = "Weak — mix uppercase, numbers & symbols";
+                        text.className = "text-rose-600 font-semibold";
+                    } else if (score === 3) {
+                        bar.style.width = "70%";
+                        bar.className = "h-full bg-amber-500 transition-all duration-200";
+                        text.textContent = "Fair — add a symbol or extra characters";
+                        text.className = "text-amber-600 font-semibold";
+                    } else {
+                        bar.style.width = "100%";
+                        bar.className = "h-full bg-emerald-500 transition-all duration-200";
+                        text.textContent = "Strong password";
+                        text.className = "text-emerald-600 font-semibold";
+                    }
+                }
+
+                function generateStrongPassword() {
+                    const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+                    const lower = "abcdefghijkmnopqrstuvwxyz";
+                    const digits = "23456789";
+                    const symbols = "!@#$%&*-_";
+                    const all = upper + lower + digits + symbols;
+                    const rand = (chars) => {
+                        const arr = new Uint32Array(1);
+                        window.crypto.getRandomValues(arr);
+                        return chars[arr[0] % chars.length];
+                    };
+                    let pwd = [rand(upper), rand(lower), rand(digits), rand(symbols)];
+                    for (let i = 0; i < 10; i++) pwd.push(rand(all));
+                    for (let i = pwd.length - 1; i > 0; i--) {
+                        const arr = new Uint32Array(1);
+                        window.crypto.getRandomValues(arr);
+                        const j = arr[0] % (i + 1);
+                        [pwd[i], pwd[j]] = [pwd[j], pwd[i]];
+                    }
+                    return pwd.join("");
+                }
+
+                pw1.addEventListener("input", function () {
+                    updateStrength(pw1.value);
+                    copyBtn.classList.add("hidden");
+                });
+
+                toggleBtn.addEventListener("click", function () {
+                    const show = pw1.type === "password";
+                    pw1.type = show ? "text" : "password";
+                    pw2.type = show ? "text" : "password";
+                    toggleBtn.textContent = show ? "Hide" : "Show";
+                });
+
+                genBtn.addEventListener("click", function () {
+                    const strong = generateStrongPassword();
+                    pw1.value = strong;
+                    pw2.value = strong;
+                    pw1.type = "text";
+                    pw2.type = "text";
+                    toggleBtn.textContent = "Hide";
+                    copyBtn.classList.remove("hidden");
+                    copyBtn.textContent = "Copy";
+                    updateStrength(strong);
+                });
+
+                copyBtn.addEventListener("click", function () {
+                    if (navigator.clipboard && pw1.value) {
+                        navigator.clipboard.writeText(pw1.value);
+                        copyBtn.textContent = "Copied!";
+                    }
+                });
+            })();
+        </script>
 
         <button type="submit"
             class="w-full py-3.5 px-4 bg-[#102a43] hover:bg-[#1b365d] text-white font-bold rounded-2xl transition duration-200 shadow-md flex items-center justify-center space-x-2 mt-2">
