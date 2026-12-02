@@ -4,6 +4,7 @@ from django.contrib.auth.forms import AuthenticationForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
 from django.contrib import messages
+from django.db import transaction
 from django.utils import timezone
 from .forms import RegistrationForm
 from .models import UserProfile
@@ -144,15 +145,16 @@ def profile_view(request):
             messages.error(request, "That email address is already registered to another account.")
             return render(request, 'accounts/profile.html', {'profile': profile})
 
-        request.user.first_name = first_name
-        request.user.last_name = last_name
-        request.user.email = email
-        request.user.save()
+        with transaction.atomic():
+            request.user.first_name = first_name
+            request.user.last_name = last_name
+            request.user.email = email
+            request.user.save()
 
-        profile.contact_number = contact_number
-        if 'profile_photo' in request.FILES:
-            profile.profile_photo = request.FILES['profile_photo']
-        profile.save()
+            profile.contact_number = contact_number
+            if 'profile_photo' in request.FILES:
+                profile.profile_photo = request.FILES['profile_photo']
+            profile.save()
 
         messages.success(request, "Profile updated successfully!")
         return redirect('profile')
