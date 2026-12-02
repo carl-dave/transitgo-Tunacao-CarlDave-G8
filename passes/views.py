@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import ProtectedError, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -320,15 +321,16 @@ def pass_purchase_view(request):
     if request.method == 'POST':
         form = TransitPassPurchaseForm(request.POST, commuter=request.user)
         if form.is_valid():
-            transit_pass = form.save(commit=False)
-            transit_pass.commuter = request.user
-            transit_pass.amount_paid = transit_pass.route.get_price_for_type(transit_pass.pass_type)
-            transit_pass.expiry_date = TransitPass.compute_expiry_date(
-                transit_pass.start_date,
-                transit_pass.pass_type,
-            )
-            transit_pass.status = 'active'
-            transit_pass.save()
+            with transaction.atomic():
+                transit_pass = form.save(commit=False)
+                transit_pass.commuter = request.user
+                transit_pass.amount_paid = transit_pass.route.get_price_for_type(transit_pass.pass_type)
+                transit_pass.expiry_date = TransitPass.compute_expiry_date(
+                    transit_pass.start_date,
+                    transit_pass.pass_type,
+                )
+                transit_pass.status = 'active'
+                transit_pass.save()
             messages.success(
                 request,
                 f'Pass {transit_pass.pass_id} purchased and linked to NFC card {transit_pass.nfc_card_uid}!',
@@ -435,12 +437,13 @@ def pass_renew_view(request, pk):
             extension_base = transit_pass.expiry_date if transit_pass.expiry_date >= today else today
             renewal_price = transit_pass.route.get_price_for_type(pass_type)
 
-            transit_pass.pass_type = pass_type
-            transit_pass.nfc_card_uid = nfc_uid
-            transit_pass.expiry_date = TransitPass.compute_expiry_date(extension_base, pass_type)
-            transit_pass.amount_paid = transit_pass.amount_paid + renewal_price
-            transit_pass.status = 'active'
-            transit_pass.save()
+            with transaction.atomic():
+                transit_pass.pass_type = pass_type
+                transit_pass.nfc_card_uid = nfc_uid
+                transit_pass.expiry_date = TransitPass.compute_expiry_date(extension_base, pass_type)
+                transit_pass.amount_paid = transit_pass.amount_paid + renewal_price
+                transit_pass.status = 'active'
+                transit_pass.save()
 
             messages.success(
                 request,
@@ -473,9 +476,10 @@ def pass_cancel_view(request, pk):
 
     if request.method == 'POST':
         if transit_pass.status == 'active':
-            transit_pass.status = 'cancelled'
-            transit_pass.auto_renew = False
-            transit_pass.save(update_fields=['status', 'auto_renew', 'updated_at'])
+            with transaction.atomic():
+                transit_pass.status = 'cancelled'
+                transit_pass.auto_renew = False
+                transit_pass.save(update_fields=['status', 'auto_renew', 'updated_at'])
             messages.success(request, f'Pass {transit_pass.pass_id} has been cancelled.')
         else:
             messages.info(request, f'Pass {transit_pass.pass_id} is already {transit_pass.get_status_display().lower()}.')
@@ -563,24 +567,29 @@ def nfc_validate_view(request):
         if form.is_valid():
             selected_route = form.cleaned_data['route']
             nfc_uid = form.cleaned_data['nfc_card_uid']
-            matched_pass, is_valid, remarks = _evaluate_nfc_boarding(selected_route, nfc_uid)
-
-            validation_result = BoardingLog.objects.create(
-                transit_pass=matched_pass,
-                route=selected_route,
-                operator=request.user,
-                nfc_card_uid=nfc_uid,
-                is_valid=is_valid,
-                remarks=remarks,
-            )
+            with transaction.atomic():
+                matched_pass, is_valid, remarks = _evaluate_nfc_boarding(selected_route, nfc_uid)
+                validation_result = BoardingLog.objects.create(
+                    transit_pass=matched_pass,
+                    route=selected_route,
+                    operator=request.user,
+                    nfc_card_uid=nfc_uid,
+                    is_valid=is_valid,
+                    remarks=remarks,
+                )
             if is_valid:
                 messages.success(request, remarks)
             else:
                 messages.error(request, remarks)
-        else:
-            messages.error(request, 'Please select a route and enter a valid NFC Card UID.')
+            return redirect(f"{request.path}?log={validation_result.pk}")
+        messages.error(request, 'Please select a route and enter a valid NFC Card UID.')
     else:
         form = NFCValidationForm()
+        log_id = request.GET.get('log')
+        if log_id and log_id.isdigit():
+            validation_result = BoardingLog.objects.select_related(
+                'route', 'transit_pass', 'transit_pass__commuter', 'operator'
+            ).filter(pk=int(log_id)).first()
 
     recent_logs = BoardingLog.objects.select_related(
         'route', 'transit_pass', 'transit_pass__commuter', 'operator'
