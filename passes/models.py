@@ -1,6 +1,8 @@
 import secrets
 from datetime import timedelta
+from decimal import Decimal
 from django.contrib.auth.models import User
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -12,9 +14,21 @@ class BusRoute(models.Model):
     name = models.CharField(max_length=120)
     origin = models.CharField(max_length=120)
     destination = models.CharField(max_length=120)
-    weekly_price = models.DecimalField(max_digits=8, decimal_places=2)
-    monthly_price = models.DecimalField(max_digits=8, decimal_places=2)
-    yearly_price = models.DecimalField(max_digits=8, decimal_places=2)
+    weekly_price = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal('0.01'))],
+    )
+    monthly_price = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal('0.01'))],
+    )
+    yearly_price = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal('0.01'))],
+    )
     is_active = models.BooleanField(default=True)
     operator = models.ForeignKey(
         User,
@@ -112,7 +126,11 @@ class TransitPass(models.Model):
     )
     pass_type = models.CharField(max_length=15, choices=PASS_TYPE_CHOICES)
     nfc_card_uid = models.CharField(max_length=50)
-    amount_paid = models.DecimalField(max_digits=8, decimal_places=2)
+    amount_paid = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        validators=[MinValueValidator(Decimal('0.01'))],
+    )
     start_date = models.DateField()
     expiry_date = models.DateField()
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='active')
