@@ -1,7 +1,10 @@
 from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import patch
+
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.core.exceptions import ValidationError
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -112,6 +115,20 @@ class RouteAndScheduleTests(TestCase):
         self.operator.refresh_from_db()
         self.assertEqual(self.operator.first_name, 'Updated')
 
+    def test_route_rejects_non_positive_prices(self):
+        invalid_route = BusRoute(
+            route_code='RT-ZERO',
+            name='Zero Fare Route',
+            origin='Hub A',
+            destination='Hub B',
+            weekly_price=Decimal('0.00'),
+            monthly_price=Decimal('-10.00'),
+            yearly_price=Decimal('1000.00'),
+            operator=self.operator,
+        )
+        with self.assertRaises(ValidationError):
+            invalid_route.full_clean()
+
 
 class TransitPassAndNFCValidationTests(TestCase):
     def setUp(self):
@@ -155,7 +172,6 @@ class TransitPassAndNFCValidationTests(TestCase):
         self.client.login(username='student1', password='Password123!')
         today = timezone.localdate()
 
-        # Past start date is rejected
         res_past = self.client.post(reverse('pass_purchase'), {
             'route': self.route1.pk,
             'pass_type': 'weekly',
@@ -166,7 +182,6 @@ class TransitPassAndNFCValidationTests(TestCase):
         self.assertEqual(res_past.status_code, 200)
         self.assertEqual(TransitPass.objects.count(), 0)
 
-        # Valid monthly pass purchase
         res_buy = self.client.post(reverse('pass_purchase'), {
             'route': self.route1.pk,
             'pass_type': 'monthly',
@@ -181,7 +196,6 @@ class TransitPassAndNFCValidationTests(TestCase):
         self.assertEqual(created_pass.amount_paid, Decimal('500.00'))
         self.assertEqual(created_pass.expiry_date, today + timedelta(days=30))
 
-        # Duplicate active pass on same route is blocked
         res_dup = self.client.post(reverse('pass_purchase'), {
             'route': self.route1.pk,
             'pass_type': 'weekly',
@@ -191,7 +205,6 @@ class TransitPassAndNFCValidationTests(TestCase):
         self.assertEqual(res_dup.status_code, 200)
         self.assertEqual(TransitPass.objects.filter(commuter=self.commuter1).count(), 1)
 
-        # Update NFC UID
         res_upd = self.client.post(reverse('pass_update', args=[created_pass.pk]), {
             'nfc_card_uid': 'nfc-778899',
             'auto_renew': False,
@@ -201,7 +214,6 @@ class TransitPassAndNFCValidationTests(TestCase):
         self.assertEqual(created_pass.nfc_card_uid, 'NFC-778899')
         self.assertFalse(created_pass.auto_renew)
 
-        # Renew pass (+7 days)
         old_expiry = created_pass.expiry_date
         res_renew = self.client.post(reverse('pass_renew', args=[created_pass.pk]), {
             'pass_type': 'weekly',
@@ -212,14 +224,12 @@ class TransitPassAndNFCValidationTests(TestCase):
         self.assertEqual(created_pass.expiry_date, old_expiry + timedelta(days=7))
         self.assertEqual(created_pass.amount_paid, Decimal('650.00'))
 
-        # Protected route delete fails gracefully while pass exists
         self.client.logout()
         self.client.login(username='op_main', password='Password123!')
         res_del_route = self.client.post(reverse('route_delete', args=[self.route1.pk]))
         self.assertRedirects(res_del_route, reverse('route_detail', args=[self.route1.pk]))
         self.assertTrue(BusRoute.objects.filter(pk=self.route1.pk).exists())
 
-        # Commuter cancels & deletes pass
         self.client.logout()
         self.client.login(username='student1', password='Password123!')
         self.client.post(reverse('pass_cancel', args=[created_pass.pk]))
@@ -243,11 +253,9 @@ class TransitPassAndNFCValidationTests(TestCase):
         )
 
         self.client.login(username='employee2', password='Password123!')
-        # Commuter 2 cannot access commuter 1's pass
         res_other = self.client.get(reverse('pass_detail', args=[pass1.pk]))
         self.assertRedirects(res_other, reverse('pass_list'))
 
-        # Commuter 2 cannot bind NFC-1111 while commuter 1's pass is active
         res_nfc_dup = self.client.post(reverse('pass_purchase'), {
             'route': self.route2.pk,
             'pass_type': 'weekly',
@@ -269,31 +277,79 @@ class TransitPassAndNFCValidationTests(TestCase):
             expiry_date=today + timedelta(days=7),
         )
 
-        # Commuter cannot access NFC validator
         self.client.login(username='student1', password='Password123!')
         res_denied = self.client.get(reverse('nfc_validate'))
         self.assertRedirects(res_denied, reverse('dashboard_redirect'), fetch_redirect_response=False)
 
-        # Operator validates on correct route -> VALID
         self.client.logout()
         self.client.login(username='op_main', password='Password123!')
         res_valid = self.client.post(reverse('nfc_validate'), {
             'route': self.route1.pk,
             'nfc_card_uid': 'nfc-5555',
         })
-        self.assertEqual(res_valid.status_code, 200)
+        self.assertEqual(res_valid.status_code, 302)
         self.assertTrue(BoardingLog.objects.filter(transit_pass=active_pass, route=self.route1, is_valid=True).exists())
 
-        # Operator validates on wrong route -> DENIED
-        self.client.post(reverse('nfc_validate'), {
+        res_follow = self.client.get(res_valid['Location'])
+        self.assertEqual(res_follow.status_code, 200)
+        self.assertEqual(BoardingLog.objects.count(), 1)
+
+        res_wrong = self.client.post(reverse('nfc_validate'), {
             'route': self.route2.pk,
             'nfc_card_uid': 'NFC-5555',
         })
+        self.assertEqual(res_wrong.status_code, 302)
         self.assertTrue(BoardingLog.objects.filter(route=self.route2, nfc_card_uid='NFC-5555', is_valid=False).exists())
 
-        # Unknown NFC card -> DENIED
-        self.client.post(reverse('nfc_validate'), {
+        res_unknown = self.client.post(reverse('nfc_validate'), {
             'route': self.route1.pk,
             'nfc_card_uid': 'UNKNOWN-999',
         })
+        self.assertEqual(res_unknown.status_code, 302)
         self.assertTrue(BoardingLog.objects.filter(nfc_card_uid='UNKNOWN-999', is_valid=False).exists())
+
+    def test_atomic_rollback_on_renewal_failure(self):
+        today = timezone.localdate()
+        transit_pass = TransitPass.objects.create(
+            commuter=self.commuter1,
+            route=self.route1,
+            pass_type='weekly',
+            nfc_card_uid='NFC-ATOMIC',
+            amount_paid=Decimal('150.00'),
+            start_date=today,
+            expiry_date=today + timedelta(days=7),
+        )
+        self.client.login(username='student1', password='Password123!')
+
+        with patch.object(TransitPass, 'save', side_effect=RuntimeError('Simulated DB failure')):
+            with self.assertRaises(RuntimeError):
+                self.client.post(reverse('pass_renew', args=[transit_pass.pk]), {
+                    'pass_type': 'weekly',
+                    'nfc_card_uid': 'NFC-ATOMIC',
+                })
+
+        transit_pass.refresh_from_db()
+        self.assertEqual(transit_pass.amount_paid, Decimal('150.00'))
+        self.assertEqual(transit_pass.expiry_date, today + timedelta(days=7))
+
+
+@override_settings(DEBUG=False)
+class CustomErrorTemplateTests(TestCase):
+    def test_custom_404_page_rendered(self):
+        response = self.client.get('/nonexistent-transitgo-page/')
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, '404', status_code=404)
+
+    def test_custom_500_page_rendered(self):
+        operator = User.objects.create_user(
+            username='err_op', email='err_op@transitgo.test', password='Password123!'
+        )
+        UserProfile.objects.create(user=operator, role='operator')
+        client = self.client.__class__(raise_request_exception=False)
+        client.login(username='err_op', password='Password123!')
+
+        with patch('passes.models.BusRoute.objects.filter', side_effect=RuntimeError('Forced 500 error')):
+            response = client.get(reverse('route_list'))
+
+        self.assertEqual(response.status_code, 500)
+        self.assertContains(response, '500', status_code=500)
