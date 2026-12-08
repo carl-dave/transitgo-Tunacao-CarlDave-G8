@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .venv/
 media/
+staticfiles/
 .env
 .env.*
 !.env.example
