@@ -353,3 +353,9 @@ class CustomErrorTemplateTests(TestCase):
 
         self.assertEqual(response.status_code, 500)
         self.assertContains(response, '500', status_code=500)
+
+    def test_whitenoise_and_static_root_configured(self):
+        from django.conf import settings
+        self.assertIn('whitenoise.middleware.WhiteNoiseMiddleware', settings.MIDDLEWARE)
+        self.assertTrue(settings.STATIC_ROOT)
+        self.assertEqual(settings.SECURE_PROXY_SSL_HEADER, ('HTTP_X_FORWARDED_PROTO', 'https'))
