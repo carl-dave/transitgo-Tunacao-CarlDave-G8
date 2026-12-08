@@ -9,19 +9,19 @@
         <p class="text-slate-500 text-sm mt-1">Join TransitGo and make every commute effortless.</p>
     </div>
 
-    <form method="POST" class="space-y-4">
+    <form id="register-form" method="POST" class="space-y-4">
         {% csrf_token %}
 
         <div class="grid grid-cols-2 gap-3">
             <div>
                 <label class="block text-xs font-bold text-[#1e293b] mb-1">First name</label>
-                <input type="text" name="first_name" value="{{ form.first_name.value|default:'' }}" required placeholder="Alex"
+                <input type="text" name="first_name" autocomplete="given-name" value="{{ form.first_name.value|default:'' }}" required placeholder="Alex"
                     class="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm text-slate-900 focus:outline-none focus:border-[#102a43] shadow-sm">
                 {% if form.first_name.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.first_name.errors.0 }}</p>{% endif %}
             </div>
             <div>
                 <label class="block text-xs font-bold text-[#1e293b] mb-1">Last name</label>
-                <input type="text" name="last_name" value="{{ form.last_name.value|default:'' }}" required placeholder="Morgan"
+                <input type="text" name="last_name" autocomplete="family-name" value="{{ form.last_name.value|default:'' }}" required placeholder="Morgan"
                     class="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm text-slate-900 focus:outline-none focus:border-[#102a43] shadow-sm">
                 {% if form.last_name.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.last_name.errors.0 }}</p>{% endif %}
             </div>
@@ -29,14 +29,14 @@
 
         <div>
             <label class="block text-xs font-bold text-[#1e293b] mb-1">Username</label>
-            <input type="text" name="username" value="{{ form.username.value|default:'' }}" required placeholder="alexmorgan"
+            <input type="text" name="username" autocomplete="username" value="{{ form.username.value|default:'' }}" required placeholder="alexmorgan"
                 class="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm text-slate-900 focus:outline-none focus:border-[#102a43] shadow-sm">
             {% if form.username.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.username.errors.0 }}</p>{% endif %}
         </div>
 
         <div>
             <label class="block text-xs font-bold text-[#1e293b] mb-1">Email address</label>
-            <input type="email" name="email" value="{{ form.email.value|default:'' }}" required placeholder="alex@example.com"
+            <input type="email" name="email" autocomplete="email" value="{{ form.email.value|default:'' }}" required placeholder="alex@example.com"
                 class="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm text-slate-900 focus:outline-none focus:border-[#102a43] shadow-sm">
             {% if form.email.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.email.errors.0 }}</p>{% endif %}
         </div>
@@ -51,7 +51,7 @@
             </div>
             <div>
                 <label class="block text-xs font-bold text-[#1e293b] mb-1">Phone number</label>
-                <input type="text" name="contact_number" value="{{ form.contact_number.value|default:'' }}" placeholder="+1 (555) 000-0000"
+                <input type="text" name="contact_number" autocomplete="tel" value="{{ form.contact_number.value|default:'' }}" placeholder="+63 900 000 0000"
                     class="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm text-slate-900 focus:outline-none focus:border-[#102a43] shadow-sm">
             </div>
         </div>
@@ -70,7 +70,7 @@
                     </button>
                 </div>
             </div>
-            <input type="password" id="reg-password1" name="password1" required placeholder="Choose your own or use strong password"
+            <input type="password" id="reg-password1" name="password1" autocomplete="new-password" required placeholder="Choose your own or use strong password"
                 class="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm text-slate-900 focus:outline-none focus:border-[#102a43] shadow-sm">
             <div class="mt-2 space-y-1">
                 <div class="h-1.5 w-full bg-slate-100 rounded-full overflow-hidden">
@@ -80,24 +80,30 @@
                     <span id="strength-text" class="text-slate-400">At least 8 chars, not common or all numeric</span>
                     <button type="button" id="copy-generated-btn" class="hidden text-[#102a43] font-bold hover:underline">Copy</button>
                 </div>
+                <div id="generated-preview-box" class="hidden mt-1.5 px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center justify-between gap-2">
+                    <span>Generated: <code id="generated-preview-text" class="font-mono font-bold select-all"></code></span>
+                </div>
             </div>
             {% if form.password1.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.password1.errors.0 }}</p>{% endif %}
         </div>
 
         <div>
             <label class="block text-xs font-bold text-[#1e293b] mb-1">Confirm password</label>
-            <input type="password" id="reg-password2" name="password2" required placeholder="Repeat your password"
+            <input type="password" id="reg-password2" name="password2" autocomplete="new-password" required placeholder="Repeat your password"
                 class="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm text-slate-900 focus:outline-none focus:border-[#102a43] shadow-sm">
             {% if form.password2.errors %}<p class="text-rose-600 text-xs mt-1">{{ form.password2.errors.0 }}</p>{% endif %}
         </div>
 
         <script>
             (function () {
+                const regForm = document.getElementById("register-form");
                 const pw1 = document.getElementById("reg-password1");
                 const pw2 = document.getElementById("reg-password2");
                 const genBtn = document.getElementById("generate-password-btn");
                 const toggleBtn = document.getElementById("toggle-password-btn");
                 const copyBtn = document.getElementById("copy-generated-btn");
+                const previewBox = document.getElementById("generated-preview-box");
+                const previewText = document.getElementById("generated-preview-text");
                 const bar = document.getElementById("strength-bar");
                 const text = document.getElementById("strength-text");
 
@@ -156,6 +162,7 @@
                 pw1.addEventListener("input", function () {
                     updateStrength(pw1.value);
                     copyBtn.classList.add("hidden");
+                    previewBox.classList.add("hidden");
                 });
 
                 toggleBtn.addEventListener("click", function () {
@@ -169,9 +176,11 @@
                     const strong = generateStrongPassword();
                     pw1.value = strong;
                     pw2.value = strong;
-                    pw1.type = "text";
-                    pw2.type = "text";
-                    toggleBtn.textContent = "Hide";
+                    pw1.type = "password";
+                    pw2.type = "password";
+                    toggleBtn.textContent = "Show";
+                    previewText.textContent = strong;
+                    previewBox.classList.remove("hidden");
                     copyBtn.classList.remove("hidden");
                     copyBtn.textContent = "Copy";
                     updateStrength(strong);
@@ -182,6 +191,12 @@
                         navigator.clipboard.writeText(pw1.value);
                         copyBtn.textContent = "Copied!";
                     }
+                });
+
+                regForm.addEventListener("submit", function () {
+                    // Keep password inputs as type="password" so browser password managers save them accurately.
+                    pw1.type = "password";
+                    pw2.type = "password";
                 });
             })();
         </script>

@@ -13,16 +13,35 @@
         {% csrf_token %}
 
         <div>
-            <label class="block text-xs font-bold text-[#1e293b] mb-1">Username</label>
-            <input type="text" name="username" required placeholder="Enter your username"
+            <label class="block text-xs font-bold text-[#1e293b] mb-1">Username or email</label>
+            <input type="text" name="username" autocomplete="username" required placeholder="Enter your username or email"
                 class="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm text-slate-900 focus:outline-none focus:border-[#102a43] shadow-sm">
         </div>
 
         <div>
-            <label class="block text-xs font-bold text-[#1e293b] mb-1">Password</label>
-            <input type="password" name="password" required placeholder="Enter your password"
+            <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-bold text-[#1e293b]">Password</label>
+                <button type="button" id="toggle-login-pw" class="text-[11px] font-semibold text-slate-500 hover:text-[#102a43]">
+                    Show
+                </button>
+            </div>
+            <input type="password" id="login-password" name="password" autocomplete="current-password" required placeholder="Enter your password"
                 class="w-full px-4 py-3 bg-white border border-slate-200 rounded-2xl text-sm text-slate-900 focus:outline-none focus:border-[#102a43] shadow-sm">
         </div>
+
+        <script>
+            (function () {
+                const pw = document.getElementById("login-password");
+                const toggleBtn = document.getElementById("toggle-login-pw");
+                if (pw && toggleBtn) {
+                    toggleBtn.addEventListener("click", function () {
+                        const show = pw.type === "password";
+                        pw.type = show ? "text" : "password";
+                        toggleBtn.textContent = show ? "Hide" : "Show";
+                    });
+                }
+            })();
+        </script>
 
         <button type="submit"
             class="w-full py-3.5 px-4 bg-[#102a43] hover:bg-[#1b365d] text-white font-bold rounded-2xl transition duration-200 shadow-md flex items-center justify-center space-x-2 mt-2">
