@@ -359,3 +359,32 @@ class CustomErrorTemplateTests(TestCase):
         self.assertIn('whitenoise.middleware.WhiteNoiseMiddleware', settings.MIDDLEWARE)
         self.assertTrue(settings.STATIC_ROOT)
         self.assertEqual(settings.SECURE_PROXY_SSL_HEADER, ('HTTP_X_FORWARDED_PROTO', 'https'))
+
+    def test_register_strong_password_and_flexible_login(self):
+        strong_pw = 'Kx9!mP2#qW7&zR'
+        res_reg = self.client.post(reverse('register'), {
+            'first_name': 'Jane',
+            'last_name': 'Doe',
+            'username': 'JaneDoe99',
+            'email': 'janedoe99@transitgo.test',
+            'role': 'commuter',
+            'contact_number': '09170001111',
+            'password1': strong_pw,
+            'password2': strong_pw,
+        })
+        self.assertRedirects(res_reg, reverse('login'))
+
+        # Login with case-insensitive username
+        res_user = self.client.post(reverse('login'), {
+            'username': 'janedoe99',
+            'password': strong_pw,
+        })
+        self.assertRedirects(res_user, reverse('dashboard_redirect'), fetch_redirect_response=False)
+        self.client.logout()
+
+        # Login with email
+        res_email = self.client.post(reverse('login'), {
+            'username': 'janedoe99@transitgo.test',
+            'password': strong_pw,
+        })
+        self.assertRedirects(res_email, reverse('dashboard_redirect'), fetch_redirect_response=False)
